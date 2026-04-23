@@ -3,13 +3,11 @@ import "../styles/CafeList.css";
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
 import { useParams } from "react-router-dom";
-import { moodConfig } from "../data/moodConfig";
-
 import { CafeContext } from "../context/CafeContext"
 import { useContext } from "react"
 
+import CafeItem from "../components/CafeItem"
 import CafeCard from "../components/CafeCard";
 import AppBar from "../components/AppBar";
 
@@ -18,39 +16,71 @@ function CafeList() {
     const [search, setSearch] = useState("");
     const [sort, setSort] = useState("default");
 
-    const { type } = useParams();                           //URL에서 값 받기
+    const { type } = useParams();
+    const { cafes } = useContext(CafeContext)               //URL에서 값 받기
     const decodedType = decodeURIComponent(type || "");     //디코딩
-    const config = moodConfig[decodedType];                 //config에서 필터 함수 가져오기   
 
     const [liked, setLiked] = useState(() => {
         const saved = localStorage.getItem("liked");
         return saved ? JSON.parse(saved) : {};
     });
 
-    const { cafes, setSelectedCafe } = useContext(CafeContext)
-
     useEffect(() => {
         localStorage.setItem("liked", JSON.stringify(liked));
     }, [liked]);
 
-    // ✅ 필터는 return 밖에서
-    const filteredCafes = cafes.filter((cafe) => {
-        if (!decodedType) {
-            return cafe.name.toLowerCase().includes(search.toLowerCase());
-        }
+    // mood → tags 매핑
+    const moodTagMap = {
+        food: ["food"],
+        focus: ["study", "focus"],
+        work: ["work", "power"],
+        chat: ["chat"],
+        date: ["date"],
+        relaxing: ["quiet", "relaxing"],
+    };
 
-        return config ? config.filter(cafe) : true;
-    });
+    // 검색 필터
+    const filteredCafes = cafes.filter((cafe) =>
+        cafe.name.toLowerCase().includes(search.toLowerCase())
+    );
 
-    let sortedCafes = [...filteredCafes];
+    // 선택된 mood 태그
+    const selectedMoodTags = moodTagMap[decodedType] || [];
 
-    if (sort === "name") {
-        sortedCafes.sort((a, b) => a.name.localeCompare(b.name));
+    console.log("decodedType:", decodedType)
+    console.log("selectedMoodTags:", selectedMoodTags)
+    console.log("cafe tags:", cafes[0]?.tags)
+
+    // 점수 계산
+    const getScore = (cafe) => {
+        const tagScore = cafe.tags?.filter(tag => selectedMoodTags.includes(tag)).length || 0;
+        const likeScore = liked[cafe.id] ? 2 : 0; // 좋아요 가중치
+
+        console.log(`getScore - Cafe: ${cafe.name}, Tag Score: ${tagScore}, Like Score: ${likeScore}`)
+
+        return (tagScore * 3) + likeScore; // 단순히 태그 매칭 수 + 좋아요 여부
     }
 
-    if (sort === "liked") {
-        sortedCafes.sort((a, b) => (liked[b.id] ? 1 : 0) - (liked[a.id] ? 1 : 0));
-    }
+    // 전체 리스트 + 점수
+    const scoredCafes = cafes.map((cafe) => ({
+        ...cafe,
+        score: getScore(cafe),
+    }));
+
+    // 정렬
+    const sortedCafes = [...scoredCafes].sort((a, b) => b.score - a.score);
+
+    // 🔥 TOP3
+    const topCafes = sortedCafes.filter(c => c.score > 0).slice(0, 3);
+    console.log("Top Cafes:", topCafes)
+
+    // ✨ 추천 리스트 (TOP3 제외)
+    const recommendCafes = sortedCafes.filter(
+        c => c.score > 0 && !topCafes.includes(c)
+    );
+
+    // 📍 나머지
+    const normalCafes = sortedCafes.filter(c => c.score === 0);
 
     return (
         <div>
@@ -59,15 +89,8 @@ function CafeList() {
             {cafes.length === 0 ? (
                 <div style={{ padding: "20px" }}>로딩 중</div>
             ) : (
-
                 <div style={{ padding: "20px" }}>
-                    {/* ⭐ 추천 설명 */}
-                    {config && (
-                        <h3 style={{ marginBottom: "10px" }}>
-                            {config.emoji} {config.text}
-                        </h3>
-                    )}
-
+                    
                     {/* ⭐ 오늘 기분으로 추천받기 */}
                     <button
                         onClick={() => navigate("/mood/")}
@@ -157,28 +180,73 @@ function CafeList() {
                     {search && filteredCafes.length === 0 ? (
                         <div style={{ padding: "20px" }}>검색 결과 없음</div>
                     ) : (
-                        <div className="container">
-                            {sortedCafes.map((cafe) => (
-                                <div
+                        <div style={{ padding: "20px" }}>
+
+                            {/* 제목 */}
+                            {decodedType && (
+                                <h2 style={{ marginBottom: "16px" }}>
+                                    ☕ "{decodedType}" 추천 카페
+                                </h2>
+                            )}
+
+                            {/* 🔥 TOP 3 */}
+                            {topCafes.length > 0 && (
+                                <>
+                                    <h3>🔥 오늘의 추천 TOP 3</h3>
+                                    {topCafes.map((cafe) => (
+                                        <CafeCard
+                                            key={cafe.id}
+                                            cafe={cafe}
+                                            liked={liked}
+                                            highlight
+                                            onToggleLike={(id) =>
+                                                setLiked((prev) => ({
+                                                    ...prev,
+                                                    [id]: !(prev?.[id] ?? false),
+                                                }))
+                                            }
+                                        />
+                                    ))}
+                                </>
+                            )}
+
+                            {/* ✨ 추천 */}
+                            {recommendCafes.length > 0 && (
+                                <>
+                                    <h3 style={{ marginTop: "20px" }}>✨ 추천 카페</h3>
+                                    {recommendCafes.map((cafe) => (
+                                        <CafeCard kkey={cafe.id}
+                                            cafe={cafe}
+                                            liked={liked}
+                                            highlight={false}
+                                            onToggleLike={(id) =>
+                                                setLiked((prev) => ({
+                                                    ...prev,
+                                                    [id]: !(prev?.[id] ?? false),
+                                                }))
+                                            } 
+                                        />
+                                    ))}
+                                </>
+                            )}
+
+                            {/* 📍 전체 */}
+                            <h3 style={{ marginTop: "20px" }}>📍 전체 카페</h3>
+                            {normalCafes.map((cafe) => (
+                                <CafeCard 
                                     key={cafe.id}
-                                    onClick={() => {
-                                        setSelectedCafe(cafe)   // ⭐ 핵심
-                                        navigate(`/detail/${cafe.id}`)
-                                    }}
-                                >
-                                    <CafeCard
-                                        key={cafe.id}
-                                        cafe={cafe}
-                                        liked={liked}
-                                        onToggleLike={(id) =>
-                                            setLiked({
-                                                ...liked,
-                                                [id]: !liked[id],
-                                            })
-                                        }
-                                    />
-                                </div>
+                                    cafe={cafe}
+                                    liked={liked}
+                                    highlight={false}
+                                    onToggleLike={(id) =>
+                                        setLiked((prev) => ({
+                                            ...prev,
+                                            [id]: !(prev?.[id] ?? false),
+                                        }))
+                                    }
+                                />
                             ))}
+
                         </div>
                     )}
                 </div>

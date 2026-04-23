@@ -1,90 +1,94 @@
-//../components/CafeCard.jsx
-import { useNavigate } from "react-router-dom";
+// src/components/CafeCard.jsx
+function CafeCard({ cafe, liked, highlight, onToggleLike }) {
+  return (
+    <div
+      style={{
+        borderRadius: "16px",
+        overflow: "hidden",
+        background: "white",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+        marginBottom: "16px",
+        cursor: "pointer",
+        transition: "transform 0.15s ease",
+        border: highlight ? "2px solid gold" : "none",
+      }}
+    >
+      {/* 이미지 */}
+      <div style={{ position: "relative" }}>
+        <img
+          src={cafe.image}
+          alt={cafe.name}
+          style={{
+            width: "100%",
+            height: "160px",
+            objectFit: "cover",
+          }}
+        />
 
-function CafeCard({ cafe, liked, onToggleLike }) {
-    const navigate = useNavigate();
-    const tagLabels = {
-        food: "🍳 브런치",
-        chat: "🗣️ 수다",
-        study: "📚 독서",
-        work: "💻 작업",
-        power: "🔌 콘센트",
-        date: "💑 데이트",
-    };
-
-    if (!cafe) return null;
-
-    return (
-        <div 
-        className="card"
-            style={{ position: "relative" }}
+        {/* ❤️ 좋아요 버튼 */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleLike(cafe.id)
+          }}
+          style={{
+            position: "absolute",
+            top: "10px",
+            right: "10px",
+            background: "white",
+            borderRadius: "50%",
+            border: "none",
+            width: "36px",
+            height: "36px",
+            cursor: "pointer",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+          }}
         >
-            <img 
-                src={cafe.image} 
-                className="image"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/detail/${cafe.id}`);
-                }}
-                style={{ cursor: "pointer" }}
-            />
+          {(liked?.[cafe.id] ?? false) ? "❤️" : "🤍"}
+        </button>
+      </div>
 
-            {/* ❤️ liked button */}    
-            {onToggleLike && (
-                <button
-                    className={`heart ${liked[cafe.id] ? "liked" : ""}`}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleLike(cafe.id);
-                    }}
+      {/* 내용 */}
+      <div style={{ padding: "12px" }}>
+        <h3
+          style={{
+            fontSize: "16px",
+            fontWeight: "600",
+            marginBottom: "4px",
+          }}
+        >
+          {cafe.name}
+        </h3>
 
-                    style={{
-                        position: "absolute",
-                        top: "10px",
-                        right: "10px",
-                        background: "white",
-                        border: "none",
-                        borderRadius: "50%",
-                        padding: "6px 8px",                   
-                        fontSize: "16px",
-                        cursor: "pointer"
-                    }}
-                >
-                    {liked?.[cafe.id] ? "❤️" : "🤍"}
-                </button>
-            )}
+        <p
+          style={{
+            fontSize: "14px",
+            color: "#666",
+            marginBottom: "8px",
+          }}
+        >
+          📍 {cafe.location}
+        </p>
 
-            <div className="content">
-                <div className="name">{cafe.name}</div>
-                <div
-                    className="location"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/map`, { state: { cafe } });
-                    }}
-                    style={{ cursor: "pointer" }}
-                >
-                    📍 {cafe.location}
-                </div>
-                <div style={{ marginTop: "6px" }}>
-                {cafe.tags?.slice(0, 2).map((tag) => (
-                    <span
-                        key={tag}
-                        style={{
-                            fontSize: "12px",
-                            background: "#eee",
-                            padding: "2px 6px",
-                            borderRadius: "6px",
-                            marginRight: "4px",
-                        }}
-                    >
-                        {tagLabels[tag]}
-                    </span>
-                    ))}
-                </div>
-            </div>
+        {/* 태그 */}
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+          {cafe.tags?.map((tag) => (
+            <span
+              key={tag}
+              style={{
+                fontSize: "12px",
+                background: "#f1f1f1",
+                padding: "4px 8px",
+                borderRadius: "8px",
+              }}
+            >
+              #{tag}
+            </span>
+          ))}
         </div>
-    );
+      </div>
+    </div>
+  )
 }
 
-export default CafeCard;
+export default CafeCard

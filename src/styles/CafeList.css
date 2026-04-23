@@ -1,9 +1,9 @@
-/* Container: 카드 격자 */
+/* src/styles/CafeList.css */
+
 .container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
-  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 /* 카드 기본 스타일 */
@@ -34,6 +34,7 @@
   object-fit: cover;
   display: block;
 }
+
 
 /* 카드 내용 */
 .content {
